@@ -1,0 +1,434 @@
+```html
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quiz Ôn Tập Vật Lý 11 - HKI (Dao Động & Sóng)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            blush: {
+              50: '#fff5f7',
+              100: '#ffe4ea',
+              200: '#fecdd9',
+              300: '#fda4ba',
+              400: '#fb7196',
+              500: '#f43f73',
+              600: '#e11d5c',
+              700: '#be124b',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background: linear-gradient(135deg, #fff5f7 0%, #ffffff 45%, #ffeef2 100%);
+      min-height: 100vh;
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+      border: 1px solid #fecdd9;
+    }
+    .formula {
+      font-family: 'Cambria Math', 'Times New Roman', serif;
+      font-style: italic;
+      background: #fff5f7;
+      padding: 1px 6px;
+      border-radius: 6px;
+      color: #be124b;
+      font-size: 1.02em;
+      display: inline-block;
+    }
+    .fade-in {
+      animation: fadeIn 0.3s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: #fff5f7; }
+    ::-webkit-scrollbar-thumb { background: #fda4ba; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #fb7196; }
+  </style>
+</head>
+<body class="font-sans text-slate-800 antialiased pb-16">
+
+  <!-- Top Sticky Header -->
+  <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-blush-200 shadow-sm">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-blush-400 to-blush-600 text-white flex items-center justify-center shadow-md">
+          <i class="fa-solid fa-atom text-lg"></i>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-extrabold text-blush-700 leading-tight">Quiz Vật Lý 11 — HKI</h1>
+          <p class="text-xs text-slate-500">Dao động điều hòa & Sóng (60 TN + 5 Đúng/Sai ngẫu nhiên)</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="btnShuffle" onclick="generateNewQuiz()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-blush-500 to-blush-600 hover:from-blush-600 hover:to-blush-700 text-white text-sm font-semibold shadow-md hover:shadow-lg transition active:scale-95 flex items-center gap-2">
+          <i class="fa-solid fa-shuffle"></i>
+          <span>Xáo trộn / Đề mới</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Progress Bar & Stats -->
+    <div class="max-w-5xl mx-auto px-4 pb-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm mb-1.5">
+        <div class="flex items-center gap-3 flex-wrap">
+          <span class="px-2.5 py-1 rounded-full bg-blush-100 text-blush-700 font-semibold">
+            <i class="fa-solid fa-list-check mr-1"></i>Đã làm: <span id="statAnswered">0</span>/<span id="statTotal">80</span>
+          </span>
+          <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 font-semibold">
+            <i class="fa-solid fa-circle-check mr-1"></i>Đúng: <span id="statCorrect">0</span>
+          </span>
+          <span class="px-2.5 py-1 rounded-full bg-rose-100 text-rose-700 font-semibold">
+            <i class="fa-solid fa-circle-xmark mr-1"></i>Sai: <span id="statWrong">0</span>
+          </span>
+        </div>
+        <span class="text-slate-500 font-medium" id="statPercent">0% hoàn thành</span>
+      </div>
+      <div class="w-full h-2.5 bg-blush-100 rounded-full overflow-hidden">
+        <div id="progressBar" class="h-full bg-gradient-to-r from-blush-400 to-blush-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-5xl mx-auto px-4 pt-6">
+
+    <!-- Filter Tabs & Info Banner -->
+    <div class="glass-card rounded-2xl p-4 mb-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="setFilter('all')" id="tab-all" class="filter-tab px-4 py-2 rounded-xl text-sm font-semibold transition bg-blush-500 text-white shadow-sm">
+          Tất cả (60 TN + 5 Đ/S)
+        </button>
+        <button onclick="setFilter('mcq')" id="tab-mcq" class="filter-tab px-4 py-2 rounded-xl text-sm font-semibold transition bg-white text-slate-600 hover:bg-blush-50 border border-blush-200">
+          Phần I: Trắc nghiệm (60)
+        </button>
+        <button onclick="setFilter('tf')" id="tab-tf" class="filter-tab px-4 py-2 rounded-xl text-sm font-semibold transition bg-white text-slate-600 hover:bg-blush-50 border border-blush-200">
+          Phần II: Đúng/Sai (5)
+        </button>
+      </div>
+      <div class="text-xs text-slate-500 bg-blush-50 px-3 py-2 rounded-xl border border-blush-100">
+        <i class="fa-solid fa-database text-blush-500 mr-1"></i>
+        Ngân hàng: <strong id="bankInfo">...</strong>
+      </div>
+    </div>
+
+    <!-- Section I: Multiple Choice -->
+    <section id="section-mcq" class="mb-10">
+      <div class="flex items-center gap-2 mb-4">
+        <span class="px-3 py-1 rounded-full bg-blush-500 text-white text-xs font-bold uppercase tracking-wider">Phần I</span>
+        <h2 class="text-lg sm:text-xl font-bold text-slate-800">Trắc nghiệm nhiều lựa chọn (60 câu ngẫu nhiên)</h2>
+      </div>
+      <div id="mcqContainer" class="space-y-4"></div>
+    </section>
+
+    <!-- Section II: True / False -->
+    <section id="section-tf" class="mb-10">
+      <div class="flex items-center gap-2 mb-4">
+        <span class="px-3 py-1 rounded-full bg-purple-500 text-white text-xs font-bold uppercase tracking-wider">Phần II</span>
+        <h2 class="text-lg sm:text-xl font-bold text-slate-800">Trắc nghiệm Đúng / Sai (5 câu × 4 ý ngẫu nhiên)</h2>
+      </div>
+      <div id="tfContainer" class="space-y-5"></div>
+    </section>
+
+    <!-- Summary Card -->
+    <section id="summaryCard" class="glass-card rounded-3xl p-6 sm:p-8 shadow-md text-center border-2 border-blush-200">
+      <div class="w-16 h-16 mx-auto mb-3 rounded-2xl bg-blush-100 text-blush-600 flex items-center justify-center text-3xl">
+        <i class="fa-solid fa-award"></i>
+      </div>
+      <h3 class="text-xl sm:text-2xl font-extrabold text-slate-800 mb-2">Tổng kết kết quả làm bài</h3>
+      <p class="text-sm text-slate-500 mb-6">Bạn có thể bấm "Xáo trộn / Tạo đề mới" bất cứ lúc nào để luyện tập với bộ câu hỏi khác.</p>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-2xl mx-auto mb-6">
+        <div class="bg-blush-50 rounded-2xl p-4 border border-blush-100">
+          <div class="text-2xl font-extrabold text-blush-600" id="sumTotal">80</div>
+          <div class="text-xs text-slate-500 font-medium mt-1">Tổng số ý/câu</div>
+        </div>
+        <div class="bg-emerald-50 rounded-2xl p-4 border border-emerald-100">
+          <div class="text-2xl font-extrabold text-emerald-600" id="sumCorrect">0</div>
+          <div class="text-xs text-slate-500 font-medium mt-1">Trả lời đúng</div>
+        </div>
+        <div class="bg-rose-50 rounded-2xl p-4 border border-rose-100">
+          <div class="text-2xl font-extrabold text-rose-600" id="sumWrong">0</div>
+          <div class="text-xs text-slate-500 font-medium mt-1">Trả lời sai</div>
+        </div>
+        <div class="bg-amber-50 rounded-2xl p-4 border border-amber-100">
+          <div class="text-2xl font-extrabold text-amber-600" id="sumScore">0.0</div>
+          <div class="text-xs text-slate-500 font-medium mt-1">Điểm hệ 10</div>
+        </div>
+      </div>
+
+      <button onclick="generateNewQuiz(); window.scrollTo({top: 0, behavior: 'smooth'});" class="px-6 py-3 rounded-2xl bg-gradient-to-r from-blush-500 to-blush-600 hover:from-blush-600 hover:to-blush-700 text-white font-bold shadow-lg transition active:scale-95 inline-flex items-center gap-2">
+        <i class="fa-solid fa-rotate"></i>
+        <span>Làm lại & Xáo trộn đề mới</span>
+      </button>
+    </section>
+
+  </main>
+
+  <!-- Floating Back to Top -->
+  <button onclick="window.scrollTo({top: 0, behavior: 'smooth'})" title="Lên đầu trang" class="fixed bottom-5 right-5 w-11 h-11 rounded-full bg-blush-500 hover:bg-blush-600 text-white shadow-lg flex items-center justify-center transition active:scale-95 z-30">
+    <i class="fa-solid fa-arrow-up"></i>
+  </button>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-800 text-white text-sm font-medium px-5 py-2.5 rounded-full shadow-xl opacity-0 pointer-events-none transition-all duration-300 z-50">
+    Đã xáo trộn và tạo đề mới!
+  </div>
+
+  <script>
+    // =========================================================================
+    // NGÂN HÀNG CÂU HỎI VẬT LÝ 11 - HKI (CHƯƠNG 1: DAO ĐỘNG & CHƯƠNG 2: SÓNG)
+    // =========================================================================
+    const MCQ_BANK = [
+      // --- CHƯƠNG 1 - NỘI DUNG 1: DAO ĐỘNG ĐIỀU HÒA ---
+      {
+        topic: "C1 - Dao động điều hòa",
+        q: "Theo định nghĩa, dao động điều hòa là",
+        opts: [
+          "chuyển động mà trạng thái chuyển động của vật được lặp lại như cũ sau những khoảng thời gian bằng nhau.",
+          "chuyển động của một vật dưới tác dụng của một lực không đổi.",
+          "hình chiếu của chuyển động tròn đều lên một đường thẳng nằm trong mặt phẳng quỹ đạo.",
+          "chuyển động có phương trình mô tả bởi hình sin hoặc cosin theo thời gian."
+        ],
+        ans: 3,
+        exp: "Dao động điều hòa là dao động trong đó li độ của vật là một hàm cosin (hay sin) của thời gian: x = A·cos(ωt + φ)."
+      },
+      {
+        topic: "C1 - Dao động điều hòa",
+        q: "Vật dao động điều hòa theo trục Ox. Phát biểu nào sau đây đúng?",
+        opts: [
+          "Quỹ đạo chuyển động của vật là một đoạn thẳng.",
+          "Lực kéo về tác dụng vào vật không đổi.",
+          "Quỹ đạo chuyển động của vật là một đường hình cos.",
+          "Li độ của vật tỉ lệ với thời gian dao động."
+        ],
+        ans: 0,
+        exp: "Quỹ đạo của vật dao động điều hòa là một đoạn thẳng có chiều dài L = 2A. (Đường hình sin/cos là đồ thị x-t, không phải quỹ đạo)."
+      },
+      {
+        topic: "C1 - Dao động điều hòa",
+        q: "Vật dao động điều hòa theo trục Ox. Phát biểu nào sau đây là đúng?",
+        opts: [
+          "Li độ của vật là một hàm cosin hay sin theo thời gian.",
+          "Gia tốc của vật có độ lớn không đổi.",
+          "Chu kì của vật là số dao động mà vật thực hiện được trong 1 giây.",
+          "Biên độ của dao động là quãng đường mà vật đi được trong một chu kì."
+        ],
+        ans: 0,
+        exp: "Li độ x = A·cos(ωt + φ) là hàm cosin (hoặc sin) theo thời gian. Số dao động trong 1s là tần số f; quãng đường trong 1 chu kì là 4A."
+      },
+      {
+        topic: "C1 - Dao động điều hòa",
+        q: "Dao động điều hòa là dao động tuần hoàn trong đó",
+        opts: [
+          "li độ dao động của vật là một hàm cosin (hay sin) theo thời gian.",
+          "li độ dao động của vật là một hàm tan (hay cotan) theo thời gian.",
+          "biên độ dao động của vật là một hàm cosin (hay sin) theo thời gian.",
+          "biên độ dao động của vật là một hàm tan (hay cotan) theo thời gian."
+        ],
+        ans: 0,
+        exp: "Trong dao động điều hòa, biên độ A là hằng số dương, còn li độ x biến thiên theo hàm cosin hoặc sin theo thời gian."
+      },
+      {
+        topic: "C1 - Dao động điều hòa",
+        q: "Trong dao động điều hòa, đại lượng nào sau đây không có giá trị âm?",
+        opts: ["Pha dao động.", "Pha ban đầu.", "Li độ.", "Biên độ."],
+        ans: 3,
+        exp: "Biên độ A là độ lớn cực đại của li độ nên luôn dương (A > 0). Pha dao động, pha ban đầu và li độ đều có thể âm."
+      },
+      {
+        topic: "C1 - Dao động điều hòa",
+        q: "Đồ thị li độ theo thời gian của dao động điều hòa là một",
+        opts: ["đoạn thẳng.", "đường thẳng.", "đường hình sin.", "đường tròn."],
+        ans: 2,
+        exp: "Vì x = A·cos(ωt + φ) nên đồ thị biểu diễn sự phụ thuộc của li độ x theo thời gian t là một đường hình sin."
+      },
+      {
+        topic: "C1 - Dao động điều hòa",
+        q: "Chuyển động nào sau đây không phải là dao động cơ học?",
+        opts: [
+          "Chuyển động đung đưa của con lắc đồng hồ.",
+          "Chuyển động đung đưa của lá cây.",
+          "Chuyển động nhấp nhô của phao trên mặt nước.",
+          "Chuyển động của ôtô trên đường."
+        ],
+        ans: 3,
+        exp: "Ôtô chuyển động thẳng trên đường không lặp đi lặp lại quanh một vị trí cân bằng nên không phải dao động cơ học."
+      },
+      {
+        topic: "C1 - Dao động điều hòa",
+        q: "Một vật dao động điều hòa theo phương trình x = A·cos(ωt + φ) với A, ω, φ là hằng số thì pha của dao động",
+        opts: [
+          "không đổi theo thời gian.",
+          "là hàm bậc nhất với thời gian.",
+          "biến thiên điều hòa theo thời gian.",
+          "là hàm bậc hai của thời gian."
+        ],
+        ans: 1,
+        exp: "Pha của dao động là (ωt + φ), trong đó ω và φ là hằng số nên pha là hàm bậc nhất theo thời gian t."
+      },
+      {
+        topic: "C1 - Dao động điều hòa",
+        q: "Pha của dao động được dùng để xác định",
+        opts: ["Biên độ dao động.", "Trạng thái dao động.", "Tần số dao động.", "Chu kỳ dao động."],
+        ans: 1,
+        exp: "Pha dao động (ωt + φ) giúp xác định vị trí và chiều chuyển động (tức trạng thái dao động) của vật tại thời điểm t."
+      },
+      {
+        topic: "C1 - Dao động điều hòa",
+        q: "Một vật dao động điều hòa với phương trình x = A·cos(ωt + φ). Trong một chu kì, vật đi được quãng đường là",
+        opts: ["2A.", "1A.", "4A.", "3A."],
+        ans: 2,
+        exp: "Trong 1 chu kì T, vật đi từ biên này sang biên kia (2A) rồi quay lại vị trí ban đầu (2A), tổng quãng đường là S = 4A."
+      },
+      {
+        topic: "C1 - Dao động điều hòa",
+        q: "Vật dao động điều hòa theo phương trình x = 5·cos(πt/2 - π/4) cm. Giá trị π/2 gọi là",
+        opts: ["tần số.", "tần số góc.", "biên độ dao động.", "pha ban đầu dao động."],
+        ans: 1,
+        exp: "Hệ số đứng trước thời gian t trong hàm cosin là tần số góc ω = π/2 rad/s."
+      },
+      {
+        topic: "C1 - Dao động điều hòa",
+        q: "Một chất điểm dao động điều hòa có phương trình x = 5√3·cos(10πt + π/3) (cm). Tần số của dao động là",
+        opts: ["10 Hz.", "10π Hz.", "20 Hz.", "5 Hz."],
+        ans: 3,
+        exp: "Ta có ω = 10π rad/s ⇒ Tần số f = ω / (2π) = 10π / (2π) = 5 Hz."
+      },
+      {
+        topic: "C1 - Dao động điều hòa",
+        q: "Một chất điểm dao động với phương trình x = 10·cos(4πt) (cm). Thời gian để vật thực hiện một dao động toàn phần là",
+        opts: ["2,0 s.", "0,5 s.", "4,0 s.", "1,0 s."],
+        ans: 1,
+        exp: "Thời gian thực hiện 1 dao động toàn phần là chu kì T = 2π/ω = 2π / (4π) = 0,5 s."
+      },
+      {
+        topic: "C1 - Dao động điều hòa",
+        q: "Một vật dao động điều hòa, sau 3 giây vật thực hiện được 30 dao động. Tần số góc của vật dao động là",
+        opts: ["10 rad/s.", "20π rad/s.", "90 rad/s.", "0,1 rad/s."],
+        ans: 1,
+        exp: "Tần số f = N/t = 30/3 = 10 Hz ⇒ ω = 2πf = 20π rad/s."
+      },
+      {
+        topic: "C1 - Dao động điều hòa",
+        q: "Một vật dao động tuần hoàn mỗi phút thực hiện được 360 dao động. Tần số dao động là",
+        opts: ["7 Hz.", "5 Hz.", "8 Hz.", "6 Hz."],
+        ans: 3,
+        exp: "1 phút = 60 s ⇒ f = N/t = 360 / 60 = 6 Hz."
+      },
+      {
+        topic: "C1 - Dao động điều hòa",
+        q: "Hai dao động điều hòa x₁ = 5·cos(2πt + 0,75π) (cm) và x₂ = 10·cos(2πt + 0,5π) (cm). Độ lệch pha của hai dao động này có độ lớn là",
+        opts: ["0,5π rad.", "0,25π rad.", "0,75π rad.", "1,25π rad."],
+        ans: 1,
+        exp: "Δφ = |φ₁ - φ₂| = |0,75π - 0,5π| = 0,25π rad."
+      },
+      {
+        topic: "C1 - Dao động điều hòa",
+        q: "Một vật dao động điều hòa dọc theo trục Ox với biên độ 5 cm, tần số góc 2π rad/s, pha ban đầu là π rad. Phương trình dao động là",
+        opts: [
+          "x = 5·cos(2πt + π) cm.",
+          "x = 5·cos(2πt) cm.",
+          "x = 5·cos(πt + π) cm.",
+          "x = 5·cos(πt) cm."
+        ],
+        ans: 0,
+        exp: "Thay A = 5 cm, ω = 2π rad/s, φ = π rad vào phương trình x = A·cos(ωt + φ) ta được x = 5·cos(2πt + π) cm."
+      },
+      {
+        topic: "C1 - Dao động điều hòa",
+        q: "Công thức liên hệ đúng giữa ω, f và T là",
+        opts: [
+          "ω = 2πT = 2π/f.",
+          "ω = 2πf = T/(2π).",
+          "T = 1/f = ω/(2π).",
+          "ω = 2πf = 2π/T."
+        ],
+        ans: 3,
+        exp: "Mối liên hệ chuẩn: ω = 2πf = 2π/T."
+      },
+
+      // --- CHƯƠNG 1 - NỘI DUNG 3: VẬN TỐC, GIA TỐC ---
+      {
+        topic: "C1 - Vận tốc & Gia tốc",
+        q: "Phương trình li độ của một vật dao động điều hòa là x = A·cos(ωt + φ). Phương trình vận tốc của vật là",
+        opts: [
+          "v = ωA·cos(ωt + φ).",
+          "v = ωA·sin(ωt + φ).",
+          "v = -ωA·cos(ωt + φ).",
+          "v = -ωA·sin(ωt + φ)."
+        ],
+        ans: 3,
+        exp: "Vận tốc là đạo hàm bậc nhất của li độ theo thời gian: v = x' = -ωA·sin(ωt + φ)."
+      },
+      {
+        topic: "C1 - Vận tốc & Gia tốc",
+        q: "Phương trình li độ của một vật dao động điều hòa là x = A·cos(ωt + φ). Phương trình gia tốc của vật là",
+        opts: [
+          "a = Aω²·cos(ωt + φ).",
+          "a = Aω²·sin(ωt + φ).",
+          "a = -Aω²·cos(ωt + φ).",
+          "a = -Aω²·sin(ωt + φ)."
+        ],
+        ans: 2,
+        exp: "Gia tốc là đạo hàm bậc nhất của vận tốc theo thời gian: a = v' = -ω²A·cos(ωt + φ) = -ω²x."
+      },
+      {
+        topic: "C1 - Vận tốc & Gia tốc",
+        q: "Chất điểm dao động điều hòa với tần số góc ω thì gia tốc a và li độ x liên hệ với nhau bởi biểu thức",
+        opts: ["a = ω²x².", "a = -ω²x.", "a = ωx.", "a = -ωx."],
+        ans: 1,
+        exp: "Hệ thức liên hệ: a = -ω²x."
+      },
+      {
+        topic: "C1 - Vận tốc & Gia tốc",
+        q: "Trong dao động điều hòa, li độ biến đổi",
+        opts: [
+          "cùng pha với vận tốc.",
+          "trễ pha 90° so với vận tốc.",
+          "vuông pha với gia tốc.",
+          "cùng pha với gia tốc."
+        ],
+        ans: 1,
+        exp: "Vận tốc sớm pha π/2 (90°) so với li độ, nghĩa là li độ trễ pha 90° so với vận tốc. Gia tốc ngược pha với li độ."
+      },
+      {
+        topic: "C1 - Vận tốc & Gia tốc",
+        q: "Một vật dao động điều hòa trên trục Ox quanh vị trí cân bằng O. Vectơ gia tốc của vật",
+        opts: [
+          "luôn hướng ra xa vị trí cân bằng.",
+          "có độ lớn tỉ lệ nghịch với độ lớn li độ của vật.",
+          "luôn hướng về vị trí cân bằng.",
+          "có độ lớn tỉ lệ thuận với độ lớn vận tốc của vật."
+        ],
+        ans: 2,
+        exp: "Vì a = -ω²x nên vectơ gia tốc luôn ngược chiều với li độ, tức là luôn hướng về vị trí cân bằng O."
+      },
+      {
+        topic: "C1 - Vận tốc & Gia tốc",
+        q: "Vectơ vận tốc của một vật dao động điều hòa luôn
